@@ -10,12 +10,10 @@
   "dependencies": {
     "@primeuix/themes": "^1.2.5",
     "core-js": "^3.8.3",
-    "firebase": "^12.4.0",
-    "primeflex": "latest",
-    "primeicons": "latest",
+    "primeicons": "^7.0.0",
     "primevue": "^4.4.1",
-    "vue": "latest",
-    "vue-router": "latest"
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@babel/core": "^7.12.16",
@@ -23,6 +21,7 @@
     "@vue/cli-plugin-babel": "~5.0.0",
     "@vue/cli-plugin-eslint": "~5.0.0",
     "@vue/cli-service": "~5.0.0",
+    "baseline-browser-mapping": "^2.9.19",
     "eslint": "^7.32.0",
     "eslint-plugin-vue": "^8.0.3"
   },

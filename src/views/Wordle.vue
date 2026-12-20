@@ -1,41 +1,72 @@
 <template>
-  <div class="wordle-page">
-    <div class="wordle-card">
-      <h1 class="title">Prog-Wordle</h1>
+  <main class="page container">
+    <router-link to="/projects" class="back-link">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      All projects
+    </router-link>
 
-      <div class="board">
-        <div v-for="(row, rIdx) in rows" :key="rIdx" class="row">
+    <div class="game-split">
+      <header class="page-head">
+        <p class="eyebrow">Game</p>
+        <h1 class="page-title">Wordle</h1>
+        <p class="lede">Wordle with programming words. Guess the five-letter word in six tries.</p>
+        <ul class="hint-list">
+          <li><span class="swatch correct" aria-hidden="true"></span>Right letter, right spot</li>
+          <li><span class="swatch present" aria-hidden="true"></span>Right letter, wrong spot</li>
+          <li><span class="swatch absent" aria-hidden="true"></span>Not in the word</li>
+        </ul>
+      </header>
+
+      <section class="wordle panel" aria-label="Wordle board">
+        <transition name="toast">
+          <p v-if="message && !gameWon && !gameLost" class="toast" role="status">{{ message }}</p>
+        </transition>
+
+        <div class="board">
           <div
-            v-for="(cell, cIdx) in row"
-            :key="cIdx"
-            class="cell"
-            :class="cell.state"
+            v-for="(row, rIdx) in rows"
+            :key="rIdx"
+            class="row"
+            :class="{ shake: rIdx === shakeRow }"
           >
-            {{ cell.letter }}
+            <div
+              v-for="(cell, cIdx) in row"
+              :key="cIdx"
+              class="cell"
+              :class="[cell.state, { filled: cell.letter }]"
+              :style="{ '--i': cIdx }"
+            >
+              {{ cell.letter }}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="keyboard">
-        <div class="kb-row">
-          <button v-for="k in keysRow1" :key="k" class="key" :class="keyState[k]" @click="pressKey(k)">{{ k }}</button>
+        <div v-if="gameWon || gameLost" class="result" :class="{ win: gameWon, lose: gameLost }" role="status">
+          <p>{{ message }}</p>
+          <button class="btn btn-primary btn-sm" @click="resetGame">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            Play again
+          </button>
         </div>
-        <div class="kb-row">
-          <button v-for="k in keysRow2" :key="k" class="key" :class="keyState[k]" @click="pressKey(k)">{{ k }}</button>
-        </div>
-        <div class="kb-row">
-          <button class="key wide" @click="submitGuess">Enter</button>
-          <button v-for="k in keysRow3" :key="k" class="key" :class="keyState[k]" @click="pressKey(k)">{{ k }}</button>
-          <button class="key wide" @click="backspace">Del</button>
-        </div>
-      </div>
 
-      <div class="status" v-if="message">
-        <p :class="{ win: gameWon, lose: gameLost }">{{ message }}</p>
-        <button v-if="gameWon || gameLost" class="reset" @click="resetGame">Play Again</button>
-      </div>
+        <div v-else class="keyboard" @mousedown.prevent>
+          <div class="kb-row">
+            <button v-for="k in keysRow1" :key="k" class="key" :class="keyState[k]" @click="pressKey(k)">{{ k }}</button>
+          </div>
+          <div class="kb-row">
+            <button v-for="k in keysRow2" :key="k" class="key" :class="keyState[k]" @click="pressKey(k)">{{ k }}</button>
+          </div>
+          <div class="kb-row">
+            <button class="key wide" @click="submitGuess">Enter</button>
+            <button v-for="k in keysRow3" :key="k" class="key" :class="keyState[k]" @click="pressKey(k)">{{ k }}</button>
+            <button class="key wide" @click="backspace" aria-label="Delete">
+              <i class="pi pi-delete-left" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
 </template>
 
 <script>
@@ -65,6 +96,7 @@ export default {
       message: "",
       gameWon: false,
       gameLost: false,
+      shakeRow: -1,
       keyState: {}, // letter -> 'correct' | 'present' | 'absent'
       keysRow1: ["Q","W","E","R","T","Y","U","I","O","P"],
       keysRow2: ["A","S","D","F","G","H","J","K","L"],
@@ -76,6 +108,7 @@ export default {
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.onKey);
+    clearTimeout(this.shakeTimer);
   },
   methods: {
     resetGame() {
@@ -90,6 +123,7 @@ export default {
     },
     onKey(e) {
       if (this.gameWon || this.gameLost) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toUpperCase();
       if (/^[A-Z]$/.test(k) && k.length === 1) return this.pressKey(k);
       if (e.key === 'Backspace') return this.backspace();
@@ -109,7 +143,10 @@ export default {
     },
     submitGuess() {
       if (this.gameWon || this.gameLost) return;
-      if (this.currentCol < 5) return; // incomplete
+      if (this.currentCol < 5) {
+        this.flashMessage("Not enough letters");
+        return;
+      }
       const guess = this.rows[this.currentRow].map(c => c.letter).join("");
       if (!WORDS.includes(guess.toLowerCase())) {
         this.flashMessage("Not in word list");
@@ -169,6 +206,11 @@ export default {
     },
     flashMessage(text) {
       this.message = text;
+      this.shakeRow = this.currentRow;
+      clearTimeout(this.shakeTimer);
+      this.shakeTimer = setTimeout(() => {
+        this.shakeRow = -1;
+      }, 400);
       setTimeout(() => {
         if (!this.gameWon && !this.gameLost && this.message === text) this.message = "";
       }, 1200);
@@ -178,129 +220,259 @@ export default {
 </script>
 
 <style scoped>
-.wordle-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 0;
-  padding-top: 10vh;
+.wordle {
+  position: relative;
+  width: 420px;
+  padding: 1.5rem;
 }
 
-.wordle-card {
-  background: rgba(255,255,255,0.06);
-  border: 1px solid var(--blue-400);
-  border-radius: 12px;
-  padding: 1.25rem 1.5rem 1rem;
-  max-width: 520px;
-  width: 100%;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+.toast {
+  position: absolute;
+  top: -1.1rem;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
-.title {
-  text-align: center;
-  margin: 0 0 1rem 0;
-  font-family: "Cinzel", serif;
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.2s ease, transform 0.25s var(--ease);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 6px);
 }
 
 .board {
   display: grid;
-  grid-template-rows: repeat(6, 1fr);
-  gap: 8px;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
 }
 
 .row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  gap: 0.4rem;
+}
+
+.row.shake {
+  animation: shake 0.4s ease;
 }
 
 .cell {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--blue-400);
-  background: var(--blue-500);
-  color: var(--text-color);
-  font-weight: bold;
-  font-size: 1.4rem;
+  --tile: transparent;
+  --tile-border: rgba(255, 255, 255, 0.12);
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px solid var(--tile-border);
+  border-radius: 10px;
+  background: var(--tile);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1;
   text-transform: uppercase;
-  border-radius: 8px;
+  user-select: none;
 }
 
-.cell.correct { background: #22c55e; border-color: #16a34a; }
-.cell.present { background: #eab308; border-color: #ca8a04; }
-.cell.absent { background: #334155; border-color: #334155; opacity: 0.9; }
+.cell.filled {
+  --tile-border: rgba(255, 255, 255, 0.38);
+  animation: pop 0.12s ease;
+}
 
-.keyboard { margin-top: 1rem; }
-.kb-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+.cell.correct,
+.cell.present,
+.cell.absent {
+  background: var(--fill);
+  border-color: var(--fill);
+  animation: flip 0.55s ease both;
+  animation-delay: calc(var(--i) * 0.11s);
+}
+
+.cell.correct,
+.swatch.correct {
+  --fill: #16a34a;
+}
+
+.cell.present,
+.swatch.present {
+  --fill: #ca8a04;
+}
+
+.cell.absent,
+.swatch.absent {
+  --fill: #3f3f46;
+}
+
+.swatch {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 5px;
+  background: var(--fill);
+}
+
+@keyframes pop {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes flip {
+  0% {
+    transform: rotateX(0);
+    background: var(--tile);
+    border-color: var(--tile-border);
+  }
+  49% {
+    transform: rotateX(90deg);
+    background: var(--tile);
+    border-color: var(--tile-border);
+  }
+  50% {
+    transform: rotateX(90deg);
+    background: var(--fill);
+    border-color: var(--fill);
+  }
+  100% {
+    transform: rotateX(0);
+    background: var(--fill);
+    border-color: var(--fill);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.keyboard {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1.5rem;
+}
+
+.kb-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
 .key {
-  padding: 10px 12px;
-  min-width: 36px;
-  border: 2px solid var(--blue-400);
-  background: var(--blue-500);
-  color: var(--text-color);
+  flex: 1 1 0;
+  max-width: 2.6rem;
+  height: 3.25rem;
+  padding: 0;
+  border: 0;
   border-radius: 8px;
+  background: #27272a;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-}
-.key.wide { min-width: 64px; }
-.key.correct { background: #22c55e; border-color: #16a34a; }
-.key.present { background: #eab308; border-color: #ca8a04; }
-.key.absent { background: #334155; border-color: #334155; }
-
-.status { text-align: center; margin-top: 10px; }
-.status p { margin: 0 0 8px 0; font-weight: 700; }
-.status p.win { color: #22c55e; }
-.status p.lose { color: #f43f5e; }
-.reset {
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 2px solid var(--blue-400);
-  background: var(--blue-500);
-  color: var(--text-color);
-  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
 }
 
-/* Mobile optimizations */
-@media (max-width: 600px) {
-  .wordle-page {
-    min-height: 100dvh;
-    padding: 12px;
-    padding-top: 6px;
+.key:hover {
+  background: #3f3f46;
+}
+
+.key:active {
+  transform: scale(0.95);
+}
+
+.key.wide {
+  flex-grow: 1.6;
+  max-width: 4.2rem;
+  font-size: 0.75rem;
+}
+
+.key.correct {
+  background: #16a34a;
+}
+
+.key.present {
+  background: #ca8a04;
+}
+
+.key.absent {
+  background: #18181b;
+  color: var(--text-subtle);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+  text-align: center;
+}
+
+.result p {
+  font-weight: 600;
+}
+
+.result.win p {
+  color: #4ade80;
+}
+
+.result.lose p {
+  color: #fb7185;
+}
+
+@media (max-width: 900px) {
+  .wordle {
+    width: 100%;
+    max-width: 460px;
   }
-  .wordle-card {
-    max-width: 100%;
-    padding: 12px;
-    border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+  .wordle {
+    max-width: none;
+    padding: 1rem 0.6rem 0.75rem;
   }
-  .title {
-    font-size: 1.25rem;
-    margin-bottom: 8px;
+
+  .board {
+    max-width: 262px;
   }
-  .board { gap: 6px; }
-  .row { gap: 6px; }
+
   .cell {
-    height: 44px;
-    font-size: 1.1rem;
-    border-radius: 6px;
+    font-size: 1.35rem;
+    border-radius: 8px;
   }
-  .keyboard { margin-top: 10px; }
-  .kb-row { gap: 4px; margin-bottom: 4px; }
-  .key {
-    padding: 12px 8px;
-    min-width: 34px;
-    border-radius: 6px;
-    font-size: 0.95rem;
-  }
-  .key.wide { min-width: 56px; }
-}
 
-/* Short screens (e.g., landscape phones) */
-@media (max-height: 700px) {
-  .cell { height: 40px; font-size: 1rem; }
-  .key { padding: 8px 6px; }
+  .keyboard {
+    margin-top: 1rem;
+  }
+
+  .kb-row {
+    gap: 0.3rem;
+  }
+
+  .key {
+    height: 3rem;
+  }
 }
 </style>
-

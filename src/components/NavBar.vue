@@ -1,176 +1,144 @@
 <template>
-  <div class="dock-window dock-advanced" :style="{ height: '100%', width: '100%' }">
-    <Dock :model="items">
-      <template #itemicon="{ item }">
-        <div class="tooltip-wrapper">
-          <i 
-            :class="item.icon" 
-            style="font-size: 300%" 
-            @click="item.command"
-            @mouseenter="showTooltip($event, item)"
-            @mouseleave="hideTooltip"
-          />
-        </div>
-      </template>
-    </Dock>
-    <div 
-      v-if="activeTooltip" 
-      class="custom-tooltip"
-      :style="tooltipStyle"
-    >
-      {{ activeTooltip }}
+  <header class="site-header">
+    <div class="container header-inner">
+      <router-link to="/" class="brand" aria-label="Vlad Crihan, home">
+        <img class="brand-logo" :src="logoSrc" alt="" />
+        <span class="brand-name">Vlad Crihan</span>
+      </router-link>
+
+      <nav class="nav" aria-label="Main">
+        <router-link to="/" class="nav-link" :class="{ active: $route.path === '/' }">Home</router-link>
+        <router-link to="/projects" class="nav-link" :class="{ active: $route.path !== '/' }">Projects</router-link>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a
+          v-for="social in socials"
+          :key="social.label"
+          :href="social.href"
+          class="nav-icon"
+          :aria-label="social.label"
+          :title="social.label"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <i :class="social.icon" aria-hidden="true"></i>
+        </a>
+      </nav>
     </div>
-  </div>
+  </header>
 </template>
 
 <script>
-import Dock from "primevue/dock";
-import 'primeicons/primeicons.css';
-import utils from "../utils";
+import { socials } from "../content";
 
 export default {
-  name: "header-comp",
-  components: {
-    Dock,
-  },
+  name: "NavBar",
   data() {
     return {
-      items: [],
-      activeTooltip: null,
-      tooltipStyle: {}
+      socials,
+      logoSrc: `${process.env.BASE_URL}logo.svg`,
     };
   },
-  mounted() {
-    this.items = utils.menus;
-  },
-  methods: {
-    showTooltip(event, item) {
-      this.activeTooltip = item.description || item.label;
-      
-      // Find the dock item container (parent element)
-      const iconElement = event.currentTarget;
-      let dockItem = iconElement.closest('.p-dock-item');
-      
-      // If we can't find the dock item, use the icon itself
-      const targetElement = dockItem || iconElement;
-      const rect = targetElement.getBoundingClientRect();
-      
-      // Position tooltip above the element, centered horizontally
-      // Account for hover transform (translateY(-10px))
-      const hoverOffset = 10; // The translateY on hover
-      const tooltipOffset = 15; // Space between element and tooltip
-      
-      this.tooltipStyle = {
-        top: `${rect.top - tooltipOffset - hoverOffset}px`,
-        left: `${rect.left + rect.width / 2}px`,
-        transform: 'translateX(-50%) translateY(-100%)'
-      };
-    },
-    hideTooltip() {
-      this.activeTooltip = null;
-      this.hoveredItemIndex = null;
-    }
-  }
 };
 </script>
 
-<style>
-.p-dock {
-  position: fixed;
-  padding-bottom: .5%;
+<style scoped>
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--header-height);
+  background: rgba(9, 9, 11, 0.72);
+  border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
 }
 
-.p-dock-list-container,
-.p-dock-list,
-.p-dock-item,
-.p-dock-item-content,
-.p-dock-item-icon,
-.p-dock-item-link {
-  cursor: pointer !important;
+.header-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-/* Hover animation for dock items */
-.p-dock-item {
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--text);
+  text-decoration: none;
 }
 
-.p-dock-item:hover {
-  transform: translateY(-10px) scale(1.15);
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3)) brightness(1.2);
+.brand-logo {
+  display: block;
+  height: 2.75rem;
+  width: auto;
 }
 
-.p-dock-item-icon {
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), 
-              color 0.3s ease;
-  position: relative;
+.brand-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-/* Add a subtle pulse animation on hover */
-@keyframes pulse-glow {
-  0%, 100% {
-    filter: drop-shadow(0 0 10px rgba(100, 150, 255, 0.5)) 
-            drop-shadow(0 0 20px rgba(100, 150, 255, 0.3));
-  }
-  50% {
-    filter: drop-shadow(0 0 20px rgba(100, 150, 255, 0.8)) 
-            drop-shadow(0 0 30px rgba(100, 150, 255, 0.5))
-            drop-shadow(0 0 40px rgba(100, 150, 255, 0.3));
-  }
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
-.p-dock-item:hover .p-dock-item-icon {
-  transform: rotate(5deg) scale(1.1);
-  animation: pulse-glow 1.5s ease-in-out infinite;
+.nav-link {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
-/* Smooth transition for all dock item content */
-.p-dock-item-content {
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+.nav-link:hover {
+  color: var(--text);
 }
 
-.tooltip-wrapper {
-  position: relative;
-  display: inline-block;
+.nav-link.active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
 }
 
-.custom-tooltip {
-  position: fixed;
-  background-color: rgba(0, 0, 0, 0.85);
-  color: white;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 14px;
-  pointer-events: none;
-  z-index: 10000;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  animation: tooltipFadeIn 0.2s ease-out;
+.nav-divider {
+  width: 1px;
+  height: 1.1rem;
+  margin: 0 0.4rem;
+  background: var(--border-strong);
 }
 
-.custom-tooltip::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 6px solid transparent;
-  border-top-color: rgba(0, 0, 0, 0.85);
+.nav-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
-@keyframes tooltipFadeIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-100%) translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(-100%) translateY(0);
-  }
+.nav-icon:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
 }
 
-@media only screen and (max-width: 1200px) {
-  .p-dock {
+.nav-icon i {
+  font-size: 1rem;
+}
+
+@media (max-width: 480px) {
+  .brand-name {
     display: none;
+  }
+
+  .nav-link {
+    padding: 0.45rem 0.7rem;
   }
 }
 </style>

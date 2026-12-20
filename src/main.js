@@ -1,34 +1,22 @@
-import { createApp } from 'vue'
-import App from './App.vue'
-import Aura from '@primeuix/themes/aura';
-import './assets/background.css'
-import './assets/theme.css'
+import { createApp } from "vue";
+import App from "./App.vue";
+import Aura from "@primeuix/themes/aura";
+import PrimeVue from "primevue/config";
+import "primeicons/primeicons.css";
+import "./assets/background.css";
+import "./assets/theme.css";
+import router from "./routes/router";
 
 const app = createApp(App);
-
-import "/node_modules/primeflex/primeflex.css"
-import 'primeicons/primeicons.css'
-import PrimeVue from 'primevue/config';
 
 app.use(PrimeVue, {
     theme: {
         preset: Aura,
-    }
+        options: {
+            darkModeSelector: ".app-dark",
+        },
+    },
 });
 
-import Sidebar from "primevue/sidebar";
-app.use(Sidebar);
-
-import ConfirmationService from "primevue/confirmationservice";
-app.use(ConfirmationService);
-
-import ToastService from "primevue/toastservice";
-app.use(ToastService);
-
-import DialogService from "primevue/dialogservice";
-app.use(DialogService);
-
-import router from './routes/router';
 app.use(router);
-
-app.mount('#app')
+app.mount("#app");

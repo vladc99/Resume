@@ -1,326 +1,217 @@
 <template>
-  <div class="projects-page">
-    <div class="projects-wrapper">
-      <h2 class="subheader">My products</h2>
-      <div class="products-grid">
-        <button
-          v-for="product in products"
-          :key="product.id"
-          class="project-card product-card"
-          @click="redirectTo(product.url)"
-          :data-product-id="product.id"
-        >
-          <div class="card-content">
-            <h2 class="project-title">{{ product.name }}</h2>
-            <p class="project-description">{{ product.description }}</p>
-            <p v-if="product.description2" class="project-description-2">{{ product.description2 }}</p>
-            <p v-if="product.description3" class="project-description-2">{{ product.description3 }}</p>
-            <div class="project-link">
-              <span>View Product</span>
-              <i class="pi pi-arrow-right"></i>
-            </div>
-          </div>
-        </button>
-      </div>
+  <main class="page container">
+    <header class="page-head">
+      <p class="eyebrow">Projects</p>
+      <h1 class="page-title">Things I've built</h1>
+      <p class="lede">
+        A Playwright test suite, two full-stack apps I build and self-host, earlier products,
+        and a handful of small games I made for fun.
+      </p>
+    </header>
 
-      <h1 class="page-title">My Projects</h1>
-      <div class="projects-grid">
-        <button v-for="project in projects" :key="project.id" class="project-card" @click="redirectTo(project.url)"
-          :data-project-id="project.id">
-          <div class="card-content">
-            <h2 class="project-title">{{ project.name }}</h2>
-            <p class="project-description">{{ project.description }}</p>
-            <p v-if="project.description2" class="project-description-2">{{ project.description2 }}</p>
-            <p v-if="project.description3" class="project-description-2">{{ project.description3 }}</p>
-            <div class="project-link">
-              <span>View Project</span>
-              <i class="pi pi-arrow-right"></i>
-            </div>
-          </div>
-        </button>
+    <section class="group" aria-labelledby="featured-heading">
+      <div class="section-head">
+        <h2 id="featured-heading" class="section-title">Testing &amp; full-stack</h2>
+        <span class="section-meta">2025 – present</span>
       </div>
-    </div>
-  </div>
+      <div class="featured-grid">
+        <ProductCard v-for="project in featured" :key="project.id" :product="project" />
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="products-heading">
+      <div class="section-head">
+        <h2 id="products-heading" class="section-title">More products</h2>
+        <span class="section-meta">{{ products.length }} live</span>
+      </div>
+      <div class="product-grid">
+        <ProductCard v-for="product in products" :key="product.id" :product="product" />
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="experiments-heading">
+      <div class="section-head">
+        <h2 id="experiments-heading" class="section-title">Games &amp; experiments</h2>
+        <span class="section-meta">{{ experiments.length }} projects</span>
+      </div>
+      <div class="experiment-grid">
+        <router-link
+          v-for="project in experiments"
+          :key="project.id"
+          :to="project.url"
+          class="experiment-card"
+        >
+          <div class="experiment-top">
+            <span class="experiment-icon" aria-hidden="true">
+              <i :class="project.icon"></i>
+            </span>
+            <i class="pi pi-arrow-right experiment-arrow" aria-hidden="true"></i>
+          </div>
+          <h3 class="experiment-name">{{ project.name }}</h3>
+          <p class="experiment-desc">{{ project.description }}</p>
+          <span v-if="project.note" class="experiment-note">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ project.note }}
+          </span>
+        </router-link>
+      </div>
+    </section>
+  </main>
 </template>
 
 <script>
+import ProductCard from "../components/ProductCard.vue";
+import { experiments, featured, products } from "../content";
+
 export default {
-  name: 'ProjectsPage',
+  name: "ProjectsPage",
+  components: {
+    ProductCard,
+  },
   data() {
     return {
-      products: [
-        {
-          id: 1,
-          name: 'Riftlink.gg',
-          description: 'League of Legends Custom Profile maker',
-          description2: 'Need an account? use testing@testing.com and password 123456789',
-          url: 'https://riftlink.gg'
-        },
-        {
-          id: 2,
-          name: 'SoundboardGuys.com',
-          description: 'SoundboardGuys.com is a website that allows you to create and share soundboards.',
-          description2: 'Over thousands of users monthly.',
-          url: 'https://soundboardguys.com'
-        }
-      ],
-      projects: [
-        {
-          id: 1,
-          name: 'Chase the joke?',
-          description: 'This mini project makes it so you need to chase the button to get the joke.',
-          description2: '(Only works on desktop)',
-          url: '/test'
-        },
-        {
-          id: 2,
-          name: 'Guess the programming language',
-          description: "You'll be shown a snippet and your job is to guess the programming language",
-          url: '/guess'
-        },
-        {
-          id: 3,
-          name: 'Working calculator',
-          description: "In case your calculator doesn't work",
-          url: '/calculator'
-        },
-        {
-          id: 4,
-          name: 'Wordle',
-          description: "Wordle but with programming words",
-          url: '/wordle'
-        },
-        {
-          id: 5,
-          name: 'Minesweeper',
-          description: "Classic Minesweeper game with multiple difficulty levels",
-          url: '/minesweeper'
-        },
-      ]
+      featured,
+      products,
+      experiments,
     };
   },
-  methods: {
-    redirectTo(url) {
-      if (/^https?:\/\//i.test(url)) {
-        window.open(url, '_blank');
-        return;
-      }
-      this.$router.push(url);
-    }
-  }
 };
 </script>
 
 <style scoped>
-.projects-page {
+.group + .group {
+  margin-top: 3.5rem;
+}
+
+.featured-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+}
+
+.experiment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.experiment-card {
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  min-height: 100vh;
-  padding-top: 5vh;
-  padding-bottom: 20px;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-.projects-wrapper {
-  width: 100%;
-  max-width: 1200px;
-  padding: 0 2rem;
-  margin: 0 auto;
-}
-
-.page-title {
-  font-family: "Cinzel", serif;
-  font-size: 2.5em;
-  text-align: center;
-  margin-bottom: 2rem;
-  color: var(--text-color);
-}
-
-.projects-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.subheader {
-  font-family: "Cinzel", serif;
-  font-size: 1.75em;
-  text-align: center;
-  margin-bottom: 1.5rem;
-  color: var(--text-color);
-}
-
-.products-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.product-box {
-  background: rgba(255, 255, 255, 0.06);
-  border: 2px solid var(--blue-400);
-  border-radius: 16px;
+  flex-direction: column;
   min-height: 200px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.35s var(--ease);
 }
 
-.project-card {
-  background: rgba(255, 255, 255, 0.06);
-  border: 2px solid var(--blue-400);
-  border-radius: 16px;
-  padding: 1.5rem 1.25rem;
-  cursor: pointer;
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  min-height: 200px;
+.experiment-card:hover {
+  border-color: var(--border-strong);
+  background: #151518;
+  transform: translateY(-3px);
+}
+
+.experiment-top {
   display: flex;
   align-items: center;
-  justify-content: center;
-  position: relative;
-  width: 100%;
-  text-align: left;
-  font-family: inherit;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
 }
 
-.project-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 12px 48px rgba(144, 224, 239, 0.2);
-  border-color: var(--blue-300);
-  background: rgba(255, 255, 255, 0.08);
+.experiment-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--accent);
+  transition: border-color 0.25s ease, background 0.25s ease;
 }
 
-.project-card:focus {
-  outline: 2px solid var(--blue-300);
-  outline-offset: 2px;
+.experiment-card:hover .experiment-icon {
+  border-color: rgba(94, 234, 212, 0.35);
+  background: var(--accent-soft);
 }
 
-.card-content {
-  text-align: center;
-  width: 100%;
+.experiment-icon i {
+  font-size: 1rem;
 }
 
-.project-title {
-  font-family: "Cinzel", serif;
-  font-size: 1.5em;
-  margin-bottom: 0.75rem;
-  color: var(--text-color);
+.experiment-arrow {
+  font-size: 0.8rem;
+  color: var(--text-subtle);
+  transition: color 0.2s ease, transform 0.3s var(--ease);
 }
 
-.project-description {
-  font-family: "Roboto", sans-serif;
-  font-size: 1em;
-  line-height: 1.5;
-  color: var(--blue-200);
-  margin-bottom: 0.25rem;
+.experiment-card:hover .experiment-arrow {
+  color: var(--text);
+  transform: translateX(3px);
 }
 
-.project-description-2 {
-  font-family: "Roboto", sans-serif;
-  font-size: 0.9em;
-  font-style: italic;
-  color: var(--blue-200);
-  opacity: 0.8;
-  margin-bottom: 1rem;
+.experiment-name {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.project-link {
+.experiment-desc {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.experiment-note {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding: 0.5rem 1rem;
-  background: var(--blue-400);
-  border: 2px solid var(--blue-400);
-  border-radius: 8px;
-  color: var(--text-color);
-  font-family: "Roboto", sans-serif;
-  font-weight: 600;
-  font-size: 0.9em;
-  transition: all 0.3s ease;
-  pointer-events: none;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
 }
 
-.project-card:hover .project-link {
-  background: var(--blue-100);
-  border-color: var(--blue-300);
-  transform: translateX(4px);
+.experiment-note i {
+  font-size: 0.75rem;
 }
 
-.project-link i {
-  transition: transform 0.3s ease;
+@media (max-width: 1000px) {
+  .featured-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-.project-card:hover .project-link i {
-  transform: translateX(4px);
+@media (max-width: 900px) {
+  .experiment-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-/* Mobile optimizations */
-@media (max-width: 768px) {
-  .projects-page {
-    padding-top: 8vh;
+@media (max-width: 640px) {
+  .group + .group {
+    margin-top: 2.5rem;
   }
 
-  .projects-wrapper {
-    padding: 0 1rem;
-  }
-
-  .page-title {
-    font-size: 2em;
-    margin-bottom: 2rem;
-  }
-
-  .projects-grid,
-  .products-grid {
+  .featured-grid,
+  .product-grid,
+  .experiment-grid {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
   }
 
-  .subheader {
-    font-size: 1.5em;
-    margin-bottom: 1rem;
-  }
-
-  .project-card {
-    padding: 1.25rem 1rem;
-    min-height: 180px;
-  }
-
-  .project-title {
-    font-size: 1.3em;
-    margin-bottom: 0.5rem;
-  }
-
-  .project-description {
-    font-size: 0.95em;
-  }
-
-  .project-link {
-    padding: 0.5rem 0.9rem;
-    font-size: 0.85em;
-    margin-top: 0.75rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .page-title {
-    font-size: 1.5em;
-  }
-
-  .project-card {
-    padding: 1rem 0.75rem;
-    min-height: 160px;
-  }
-
-  .project-title {
-    font-size: 1.2em;
-  }
-
-  .project-description {
-    font-size: 0.9em;
+  .experiment-card {
+    min-height: 0;
   }
 }
 </style>

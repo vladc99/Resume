@@ -1,31 +1,60 @@
 <template>
-  <div class="guess-container">
-    <div class="card flex justify-content-center align-items-center">
-      <div class="game-content">
-        <h1 class="title">Guess the Programming Language</h1>
+  <main class="page container">
+    <router-link to="/projects" class="back-link">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      All projects
+    </router-link>
 
-        <div class="code-snippet" v-if="currentSnippet">
-          <pre><code>{{ currentSnippet.code }}</code></pre>
+    <header class="page-head guess-head">
+      <div>
+        <p class="eyebrow">Game</p>
+        <h1 class="page-title">Guess the programming language</h1>
+        <p class="lede">A code snippet pops up. Guess the language.</p>
+      </div>
+      <div class="score" aria-live="polite">
+        <span class="score-label">Score</span>
+        <span class="score-value">{{ score }}<span class="score-total"> / {{ totalGuessed }}</span></span>
+      </div>
+    </header>
+
+    <div class="guess-board">
+      <section class="editor panel" v-if="currentSnippet" aria-label="Code snippet">
+        <div class="editor-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="editor-file">fibonacci.???</span>
+          <span class="editor-round">Round {{ round }}</span>
         </div>
+        <pre class="code"><code><span v-for="(line, i) in codeLines" :key="i" class="line"><span class="ln" aria-hidden="true">{{ i + 1 }}</span>{{ line || ' ' }}</span></code></pre>
+      </section>
 
-        <div class="options-container" v-if="!showResult">
-          <button v-for="option in options" :key="option" @click="checkAnswer(option)" class="option-button"
-            :class="{ 'selected': selectedOption === option }">
-            {{ option }}
+      <div class="guess-side">
+        <p class="side-label">Which language is this?</p>
+        <div class="options">
+          <button
+            v-for="(option, i) in options"
+            :key="option"
+            class="option"
+            :class="optionState(option)"
+            :disabled="showResult"
+            @click="checkAnswer(option)"
+          >
+            <span class="option-key" aria-hidden="true">{{ 'ABCD'[i] }}</span>
+            <span class="option-name">{{ option }}</span>
+            <i v-if="showResult && option === currentSnippet.language" class="pi pi-check option-icon" aria-hidden="true"></i>
+            <i v-else-if="showResult && option === selectedOption" class="pi pi-times option-icon" aria-hidden="true"></i>
           </button>
         </div>
 
-        <div class="result-message" v-if="showResult">
+        <div class="result" v-if="showResult" role="status">
           <p :class="resultClass">{{ resultMessage }}</p>
-          <button @click="nextSnippet" class="next-button">Next Snippet</button>
-        </div>
-
-        <div class="score-container">
-          <p class="score">Score: {{ score }} / {{ totalGuessed }}</p>
+          <button @click="nextSnippet" class="btn btn-primary">
+            Next snippet
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <script>
@@ -185,6 +214,14 @@ fun main() {
       totalGuessed: 0
     };
   },
+  computed: {
+    codeLines() {
+      return this.currentSnippet ? this.currentSnippet.code.split("\n") : [];
+    },
+    round() {
+      return this.showResult ? this.totalGuessed : this.totalGuessed + 1;
+    },
+  },
   mounted() {
     this.nextSnippet();
   },
@@ -209,6 +246,7 @@ fun main() {
       this.resultMessage = "";
     },
     checkAnswer(selectedLanguage) {
+      if (this.showResult) return;
       this.selectedOption = selectedLanguage;
       this.totalGuessed++;
 
@@ -222,163 +260,274 @@ fun main() {
       }
 
       this.showResult = true;
+    },
+    optionState(option) {
+      if (!this.showResult) return "";
+      if (option === this.currentSnippet.language) return "is-correct";
+      if (option === this.selectedOption) return "is-wrong";
+      return "is-dimmed";
     }
   }
 }
 </script>
 
 <style scoped>
-.guess-container {
-  min-height: 100vh;
+.guess-head {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 2rem;
-}
-
-.card {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
-  padding: 2rem;
-  max-width: 900px;
-  width: 100%;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.game-content {
-  width: 100%;
-}
-
-.title {
-  font-family: "Cinzel", serif;
-  font-size: 2.5em;
-  text-align: center;
-  margin-bottom: 2rem;
-  color: var(--text-color);
-}
-
-.code-snippet {
-  background: var(--blue-500);
-  border: 2px solid var(--blue-400);
-  border-radius: 8px;
-  padding: 1.5rem;
-  margin: 2rem 0;
-  overflow-x: auto;
-}
-
-.code-snippet pre {
-  margin: 0;
-  font-family: 'Courier New', monospace;
-  font-size: 0.9em;
-  line-height: 1.6;
-  color: var(--blue-300);
-}
-
-.code-snippet code {
-  color: var(--blue-300);
-}
-
-.options-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-  margin: 2rem 0;
-}
-
-.option-button {
-  padding: 1rem 1.5rem;
-  background: var(--blue-400);
-  color: var(--text-color);
-  border: 2px solid var(--blue-400);
-  border-radius: 8px;
-  font-size: 1.1em;
-  font-family: "Roboto", sans-serif;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.option-button:hover {
-  background: var(--blue-100);
-  border-color: var(--blue-300);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(144, 224, 239, 0.3);
-}
-
-.option-button.selected {
-  background: var(--blue-100);
-  border-color: var(--blue-300);
-}
-
-.result-message {
-  text-align: center;
-  margin: 2rem 0;
-}
-
-.result-message p {
-  font-size: 1.5em;
-  font-family: "Roboto", sans-serif;
-  margin-bottom: 1.5rem;
-}
-
-.result-message .correct {
-  color: #4ade80;
-  font-weight: bold;
-}
-
-.result-message .incorrect {
-  color: #f87171;
-  font-weight: bold;
-}
-
-.next-button {
-  padding: 0.75rem 2rem;
-  background: var(--blue-400);
-  color: var(--text-color);
-  border: 2px solid var(--blue-400);
-  border-radius: 8px;
-  font-size: 1.1em;
-  font-family: "Roboto", sans-serif;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.next-button:hover {
-  background: var(--blue-100);
-  border-color: var(--blue-300);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(144, 224, 239, 0.3);
-}
-
-.score-container {
-  text-align: center;
-  margin-top: 2rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
 }
 
 .score {
-  font-family: "Roboto", sans-serif;
-  font-size: 1.2em;
-  color: var(--text-color);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
 }
 
-@media only screen and (max-width: 768px) {
-  .title {
-    font-size: 2em;
-  }
+.score-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
 
-  .options-container {
+.score-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-total {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.editor {
+  overflow: hidden;
+}
+
+.editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-strong);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.dots i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #3f3f46;
+}
+
+.editor-file {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.editor-round {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-subtle);
+}
+
+.code {
+  margin: 0;
+  padding: 1.1rem 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: #e4e4e7;
+}
+
+.line {
+  display: block;
+  padding-right: 1.25rem;
+  white-space: pre;
+}
+
+.ln {
+  display: inline-block;
+  width: 3rem;
+  padding-right: 1.25rem;
+  text-align: right;
+  color: #52525b;
+  user-select: none;
+}
+
+.guess-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.side-label {
+  margin-bottom: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.options {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease, transform 0.2s var(--ease);
+}
+
+.option:not(:disabled):hover {
+  border-color: var(--border-strong);
+  background: #151518;
+  transform: translateY(-1px);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option-key {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.option-icon {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+
+.option.is-correct {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(34, 197, 94, 0.1);
+  color: #bbf7d0;
+}
+
+.option.is-correct .option-key,
+.option.is-correct .option-icon {
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #4ade80;
+}
+
+.option.is-wrong {
+  border-color: rgba(251, 113, 133, 0.55);
+  background: rgba(244, 63, 94, 0.1);
+  color: #fecdd3;
+}
+
+.option.is-wrong .option-key,
+.option.is-wrong .option-icon {
+  border-color: rgba(251, 113, 133, 0.55);
+  color: #fb7185;
+}
+
+.option.is-dimmed {
+  opacity: 0.45;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.result p {
+  font-weight: 600;
+}
+
+.result .correct {
+  color: #4ade80;
+}
+
+.result .incorrect {
+  color: #fb7185;
+}
+
+@media (max-width: 900px) {
+  .guess-board {
     grid-template-columns: 1fr;
   }
 
-  .code-snippet {
-    padding: 1rem;
+  .options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .guess-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
   }
 
-  .code-snippet pre {
-    font-size: 0.85em;
+  .score {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
   }
 
-  .card {
-    padding: 1.5rem;
+  .code {
+    font-size: 0.75rem;
+  }
+
+  .ln {
+    width: 2.4rem;
+    padding-right: 0.9rem;
+  }
+
+  .options {
+    grid-template-columns: 1fr;
+  }
+
+  .result {
+    text-align: center;
   }
 }
 </style>

@@ -1,24 +1,52 @@
 <template>
-  <div class="minesweeper-page" :class="{ 'hard-difficulty': currentDifficulty === 'hard', 'medium-difficulty': currentDifficulty === 'medium' }">
-    <div class="minesweeper-card" :class="{ 'hard-difficulty': currentDifficulty === 'hard' }">
-      <h1 class="title">Minesweeper</h1>
+  <main class="page container">
+    <router-link to="/projects" class="back-link">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      All projects
+    </router-link>
 
-      <div class="game-controls">
-        <div class="control-item">
-          <span class="label">Mines:</span>
-          <span class="value">{{ minesRemaining }}</span>
+    <header class="page-head">
+      <p class="eyebrow">Game</p>
+      <h1 class="page-title">Minesweeper</h1>
+      <p class="lede">Clear every safe square without hitting a mine. Right-click a square to flag it.</p>
+    </header>
+
+    <section class="game panel" aria-label="Minesweeper">
+      <div class="toolbar">
+        <div class="difficulty" role="group" aria-label="Difficulty">
+          <button
+            v-for="diff in difficulties"
+            :key="diff.name"
+            class="diff-btn"
+            :class="{ active: currentDifficulty === diff.name.toLowerCase() }"
+            :aria-pressed="currentDifficulty === diff.name.toLowerCase()"
+            @click="setDifficulty(diff)"
+          >
+            {{ diff.name }}
+          </button>
         </div>
-        <button class="reset-btn" @click="resetGame">
-          <i class="pi" :class="gameStatus === 'won' ? 'pi-check' : gameStatus === 'lost' ? 'pi-times' : 'pi-refresh'"></i>
-        </button>
-        <div class="control-item">
-          <span class="label">Time:</span>
-          <span class="value">{{ formattedTime }}</span>
+
+        <div class="readouts">
+          <span class="readout" title="Mines left">
+            <i class="pi pi-flag-fill" aria-hidden="true"></i>
+            {{ minesRemaining }}
+          </span>
+          <span class="readout" title="Time">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            {{ formattedTime }}
+          </span>
+          <button class="reset-btn" :class="gameStatus" @click="resetGame" aria-label="New game" title="New game">
+            <i class="pi" :class="gameStatus === 'won' ? 'pi-check' : gameStatus === 'lost' ? 'pi-times' : 'pi-refresh'"></i>
+          </button>
         </div>
       </div>
 
+      <p v-if="gameStatus === 'won' || gameStatus === 'lost'" class="status" :class="gameStatus" role="status">
+        {{ gameStatus === 'won' ? 'Congratulations! You won!' : 'Game Over! Try again.' }}
+      </p>
+
       <div class="board-container">
-        <div class="board" :style="{ gridTemplateColumns: `repeat(${cols}, 1fr)` }">
+        <div class="board" :style="{ '--cols': cols }">
           <div
             v-for="(cell, index) in cells"
             :key="index"
@@ -37,30 +65,12 @@
               {{ cell.adjacentMines }}
             </span>
             <i v-if="cell.flagged" class="pi pi-flag-fill flag-icon"></i>
-            <i v-if="cell.revealed && cell.isMine" class="pi pi-times mine-icon"></i>
+            <i v-if="cell.revealed && cell.isMine" class="pi pi-sun mine-icon"></i>
           </div>
         </div>
       </div>
-
-      <div class="difficulty-selector">
-        <button
-          v-for="diff in difficulties"
-          :key="diff.name"
-          class="diff-btn"
-          :class="{ active: currentDifficulty === diff.name }"
-          @click="setDifficulty(diff)"
-        >
-          {{ diff.name }}
-        </button>
-      </div>
-
-      <div class="status" v-if="gameStatus === 'won' || gameStatus === 'lost'">
-        <p :class="{ win: gameStatus === 'won', lose: gameStatus === 'lost' }">
-          {{ gameStatus === 'won' ? 'Congratulations! You won!' : 'Game Over! Try again.' }}
-        </p>
-      </div>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>
 
 <script>
@@ -243,160 +253,171 @@ export default {
 </script>
 
 <style scoped>
-.minesweeper-page {
-  min-height: 100vh;
+.game {
+  padding: 1.25rem;
+}
+
+.toolbar {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 2rem 1rem;
-  padding-top: 5vh;
-  padding-bottom: 10vh;
-}
-
-.minesweeper-page.medium-difficulty {
-  padding-top: 3vh;
-  padding-bottom: 12vh;
-}
-
-.minesweeper-page.hard-difficulty {
-  padding-top: 4vh;
-  padding-bottom: 12vh;
-}
-
-.minesweeper-card {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--blue-400);
-  border-radius: 12px;
-  padding: 1.5rem;
-  max-width: 800px;
-  width: 100%;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-}
-
-.minesweeper-card.hard-difficulty {
-  max-width: 1200px;
-}
-
-.title {
-  text-align: center;
-  margin: 0 0 1.5rem 0;
-  font-family: "Cinzel", serif;
-  font-size: 2rem;
-}
-
-.game-controls {
-  display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 1.5rem;
-  padding: 0.75rem;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
 }
 
-.control-item {
+.difficulty {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-strong);
+}
+
+.diff-btn {
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.diff-btn:hover {
+  color: var(--text);
+}
+
+.diff-btn.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.readouts {
   display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.readout {
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 600;
+  height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-strong);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.label {
-  color: var(--text-color-secondary);
+.readout i {
+  font-size: 0.8rem;
+  color: var(--text-subtle);
 }
 
-.value {
-  color: var(--text-color);
-  font-size: 1.1rem;
-  min-width: 60px;
-  text-align: center;
+.readout .pi-flag-fill {
+  color: #fb7185;
 }
 
 .reset-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 2px solid var(--blue-400);
-  background: var(--blue-500);
-  color: var(--text-color);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-strong);
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
-  transition: all 0.2s;
+  transition: background 0.2s ease, transform 0.3s var(--ease);
 }
 
 .reset-btn:hover {
-  background: var(--blue-400);
-  transform: scale(1.1);
+  background: #27272a;
+  transform: rotate(-30deg);
+}
+
+.reset-btn.won {
+  border-color: rgba(74, 222, 128, 0.5);
+  color: #4ade80;
+}
+
+.reset-btn.lost {
+  border-color: rgba(251, 113, 133, 0.5);
+  color: #fb7185;
+}
+
+.status {
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.status.won {
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+}
+
+.status.lost {
+  background: rgba(244, 63, 94, 0.12);
+  color: #fb7185;
 }
 
 .board-container {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 1.5rem;
+  padding-top: 1.25rem;
   overflow-x: auto;
-  width: 100%;
-}
-
-.hard-difficulty .board-container {
-  padding: 0 0.5rem;
 }
 
 .board {
+  --gap: 3px;
+  --cell: clamp(18px, calc((min(100vw, 1080px) - 6rem) / var(--cols) - var(--gap)), 34px);
   display: grid;
-  gap: 2px;
-  background: rgba(0, 0, 0, 0.3);
-  padding: 2px;
-  border-radius: 4px;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  gap: var(--gap);
+  width: max-content;
+  margin-inline: auto;
 }
 
 .cell {
-  width: 32px;
-  height: 32px;
-  background: var(--blue-500);
-  border: 2px solid var(--blue-400);
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: calc(var(--cell) * 0.2);
+  background: #27272a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  font-size: calc(var(--cell) * 0.46);
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
   user-select: none;
-  transition: all 0.1s;
-  font-weight: bold;
-  font-size: 0.9rem;
-  position: relative;
+  transition: background 0.12s ease;
 }
 
-/* Smaller cells for hard difficulty to fit better */
-.hard-difficulty .cell {
-  width: 28px;
-  height: 28px;
-  font-size: 0.8rem;
-}
-
-.cell:hover:not(.revealed):not(.flagged) {
-  background: var(--blue-400);
-  transform: scale(1.05);
+.cell:hover:not(.revealed) {
+  background: #3f3f46;
 }
 
 .cell.revealed {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: #121214;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   cursor: default;
 }
 
-.cell.flagged {
-  background: var(--blue-600);
-}
-
 .cell.mine {
-  background: #dc2626;
+  background: rgba(244, 63, 94, 0.16);
 }
 
 .cell.exploded {
-  background: #991b1b;
+  background: #e11d48;
   animation: explode 0.3s;
 }
 
@@ -406,167 +427,36 @@ export default {
 }
 
 .flag-icon {
-  color: #f43f5e;
-  font-size: 1rem;
+  color: #fb7185;
+  font-size: calc(var(--cell) * 0.42);
 }
 
 .mine-icon {
-  color: #000;
-  font-size: 1rem;
+  color: #fecdd3;
+  font-size: calc(var(--cell) * 0.5);
 }
 
-.number {
-  color: var(--text-color);
-}
+.cell.adjacent-1 .number { color: #60a5fa; }
+.cell.adjacent-2 .number { color: #4ade80; }
+.cell.adjacent-3 .number { color: #f87171; }
+.cell.adjacent-4 .number { color: #c084fc; }
+.cell.adjacent-5 .number { color: #fb923c; }
+.cell.adjacent-6 .number { color: #2dd4bf; }
+.cell.adjacent-7 .number { color: #f472b6; }
+.cell.adjacent-8 .number { color: #e4e4e7; }
 
-.cell.adjacent-1 .number { color: #3b82f6; }
-.cell.adjacent-2 .number { color: #22c55e; }
-.cell.adjacent-3 .number { color: #f59e0b; }
-.cell.adjacent-4 .number { color: #ef4444; }
-.cell.adjacent-5 .number { color: #a855f7; }
-.cell.adjacent-6 .number { color: #ec4899; }
-.cell.adjacent-7 .number { color: #14b8a6; }
-.cell.adjacent-8 .number { color: #f97316; }
-
-.difficulty-selector {
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.diff-btn {
-  padding: 0.5rem 1rem;
-  border: 2px solid var(--blue-400);
-  background: var(--blue-500);
-  color: var(--text-color);
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.2s;
-}
-
-.diff-btn:hover {
-  background: var(--blue-400);
-}
-
-.diff-btn.active {
-  background: var(--blue-300);
-  border-color: var(--blue-300);
-  color: #000;
-}
-
-.status {
-  text-align: center;
-  margin-top: 1rem;
-}
-
-.status p {
-  margin: 0;
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-
-.status p.win {
-  color: #22c55e;
-}
-
-.status p.lose {
-  color: #f43f5e;
-}
-
-/* Mobile optimizations */
-@media (max-width: 600px) {
-  .minesweeper-page {
-    padding: 1rem 0.5rem;
-    padding-top: 4vh;
-    padding-bottom: 10vh;
+@media (max-width: 640px) {
+  .game {
+    padding: 0.9rem;
   }
 
-  .minesweeper-page.medium-difficulty {
-    padding-top: 2vh;
-    padding-bottom: 12vh;
+  .toolbar {
+    justify-content: center;
   }
 
-  .minesweeper-page.hard-difficulty {
-    padding-top: 3vh;
-    padding-bottom: 12vh;
-  }
-
-  .minesweeper-card {
-    padding: 1rem;
-  }
-
-  .title {
-    font-size: 1.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .game-controls {
-    padding: 0.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .control-item {
-    font-size: 0.9rem;
-  }
-
-  .value {
-    font-size: 1rem;
-    min-width: 50px;
-  }
-
-  .reset-btn {
-    width: 40px;
-    height: 40px;
-    font-size: 1rem;
-  }
-
-  .cell {
-    width: 28px;
-    height: 28px;
-    font-size: 0.8rem;
-  }
-
-  .diff-btn {
-    padding: 0.4rem 0.8rem;
-    font-size: 0.9rem;
-  }
-}
-
-/* Adjust for hard difficulty on smaller screens */
-@media (max-width: 600px) {
   .board {
-    max-width: 100%;
-  }
-  
-  .cell {
-    width: 24px;
-    height: 24px;
-    font-size: 0.75rem;
-  }
-
-  .hard-difficulty .cell {
-    width: 20px;
-    height: 20px;
-    font-size: 0.7rem;
-  }
-
-  .minesweeper-card.hard-difficulty {
-    max-width: 100%;
-    padding: 1rem 0.5rem;
-  }
-}
-
-/* Medium screens - adjust hard difficulty */
-@media (min-width: 601px) and (max-width: 1024px) {
-  .minesweeper-card.hard-difficulty {
-    max-width: 1000px;
-  }
-
-  .hard-difficulty .cell {
-    width: 26px;
-    height: 26px;
+    --gap: 2px;
+    --cell: clamp(18px, calc((100vw - 4.5rem) / var(--cols) - var(--gap)), 34px);
   }
 }
 </style>
