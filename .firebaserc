@@ -1,5 +1,14 @@
 {
   "projects": {
     "default": "vlad-resume"
+  },
+  "targets": {
+    "vlad-resume": {
+      "hosting": {
+        "default": [
+          "vlad-resume"
+        ]
+      }
+    }
   }
 }
